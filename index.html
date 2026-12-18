@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#72c99a"><meta name="description" content="ALAA RUN - مغامرة جري في الطبيعة">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>ALAA RUN 🌿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#b9f0d4,#67c78f);font-family:system-ui;color:#fff;display:flex;justify-content:center;min-height:100vh}
+main{width:min(100%,520px);padding:12px;display:flex;flex-direction:column;gap:10px}
+header,.stats,.controls,.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:25px;margin:0;text-shadow:0 2px 5px #397b58}.sub{font-size:11px;letter-spacing:2px;color:#f3ffe9}
+.stat{background:#ffffff35;border:1px solid #ffffff40;border-radius:13px;padding:7px 12px;text-align:center;flex:1}.stat small{display:block;font-size:11px}.stat b{font-size:20px}
+.stage{position:relative;height:min(67vh,560px);min-height:390px;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px #347c5540;background:#a9e8c8}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.overlay{position:absolute;inset:0;background:#235d4788;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px}.overlay h2{font-size:30px;margin:8px}.overlay p{margin:5px 0 15px}.hidden{display:none!important}
+button{border:0;border-radius:15px;padding:12px 14px;font-weight:800;font-size:15px;background:#fff0a6;color:#34734f;cursor:pointer;box-shadow:0 3px 0 #c7b66c}
+.controls button{flex:1;min-width:0}.foot button{background:#ffffff30;color:white;box-shadow:none;border:1px solid #ffffff55}
+.tip{text-align:center;font-size:12px;color:#f3ffef}
+</style></head>
+<body><main>
+<header><div><div class="sub">A MAGICAL NATURE WORLD</div><h1>🌼 ALAA RUN 🌿</h1></div><div class="stat"><small>أفضل نتيجة</small><b id="best">0</b></div></header>
+<div class="stage"><canvas id="game" width="390" height="600"></canvas>
+<div class="overlay" id="intro"><div style="font-size:60px">🦋</div><h2>مغامرة آلاء</h2><p>اركضي في الغابة واجمعي الأزهار والنجوم!</p><button id="start">ابدئي المغامرة ✨</button><small style="margin-top:14px">الموسيقى تبدأ بعد الضغط على الزر</small></div>
+<div class="overlay hidden" id="end"><div style="font-size:55px">🌻</div><h2>انتهى السباق!</h2><p id="result"></p><button id="again">حاولي مجدداً ↻</button></div></div>
+<div class="stats"><div class="stat"><small>النقاط</small><b id="score">0</b></div><div class="stat"><small>الأزهار</small><b id="flowers">0 🌸</b></div><div class="stat"><small>المستوى</small><b id="level">1</b></div></div>
+<div class="controls"><button data-m="left">←</button><button data-m="jump">⬆ قفز</button><button data-m="slide">⬇ انحناء</button><button data-m="right">→</button></div>
+<div class="foot"><button id="music">🎵 الموسيقى: تشغيل</button><button id="pause">Ⅱ إيقاف مؤقت</button></div>
+<div class="tip">اسحبي يميناً ويساراً لتغيير المسار، للأعلى للقفز وللأسفل للانحناء 🌳</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),c=$('game'),x=c.getContext('2d');
+let active=false,paused=false,lane=1,score=0,flowers=0,frame=0,jump=0,slide=0,speed=4,items=[],best=+(localStorage.getItem('alaaBest')||0),audio=null,music=true,melody=null,mi=0,raf;
+$('best').textContent=best;
+function tone(freq,d=.24,vol=.025){if(!music)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function musicOn(){clearInterval(melody);let seq=[523,659,784,659,587,698,880,784,659,587,523,659,784,880,784,659];melody=setInterval(()=>{if(active&&!paused&&music){tone(seq[mi++%seq.length],.29,.035);if(mi%4===0)tone(262,.42,.012)}},290)}
+function move(a){if(!active||paused)return;if(a==='left')lane=Math.max(0,lane-1);if(a==='right')lane=Math.min(2,lane+1);if(a==='jump'&&!jump&&!slide){jump=38;tone(740)}if(a==='slide'&&!jump)slide=28}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>move(b.dataset.m));
+let sx=0,sy=0;c.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});c.addEventListener('pointerup',e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>22)move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy<0?'jump':'slide'))});
+addEventListener('keydown',e=>{let a={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'slide'}[e.key];if(a){e.preventDefault();move(a)}});
+function tree(px,py,s){x.save();x.translate(px,py);x.fillStyle='#98633d';x.fillRect(-5*s,-38*s,10*s,42*s);x.fillStyle='#278e5b';x.beginPath();x.arc(0,-48*s,25*s,0,7);x.fill();x.fillStyle='#61c77b';x.beginPath();x.arc(-12*s,-57*s,14*s,0,7);x.fill();x.restore()}
+function flower(px,py,s){x.fillStyle='#ffdf78';for(let i=0;i<5;i++){let a=i*Math.PI*2/5;x.beginPath();x.arc(px+Math.cos(a)*s*.65,py+Math.sin(a)*s*.65,s*.4,0,7);x.fill()}x.fillStyle='#ed9a45';x.beginPath();x.arc(px,py,s*.32,0,7);x.fill()}
+function draw(){let g=x.createLinearGradient(0,0,0,600);g.addColorStop(0,'#9de6d3');g.addColorStop(.55,'#d4f2ad');g.addColorStop(1,'#70c98b');x.fillStyle=g;x.fillRect(0,0,390,600);
+x.fillStyle='#fff3b0';x.beginPath();x.arc(310,75,34,0,7);x.fill();
+for(let i=0;i<5;i++){let yy=(i*135+frame*1.3)%700-60;tree(22,yy,.9);tree(368,yy+50,.85)}
+x.fillStyle='#79c984';x.beginPath();x.moveTo(115,0);x.lineTo(275,0);x.lineTo(390,600);x.lineTo(0,600);x.fill();x.fillStyle='#b9df9b';x.beginPath();x.moveTo(155,0);x.lineTo(235,0);x.lineTo(325,600);x.lineTo(65,600);x.fill();
+x.strokeStyle='#f3e7b0';x.lineWidth=3;for(let a of [-1,1]){x.beginPath();x.moveTo(195+a*9,0);x.lineTo(195+a*132,600);x.stroke()}
+for(let yy=0;yy<650;yy+=65){let y=(yy+frame*speed*1.3)%650;flower(195,y,5+y*.012)}
+items.forEach(o=>{let p=o.y/600,px=195+(o.lane-1)*p*145;if(o.type==='flower')flower(px,o.y,13+p*12);else{x.fillStyle=o.type==='log'?'#98613d':'#d994a6';x.beginPath();x.ellipse(px,o.y,20+p*15,13+p*12,0,0,7);x.fill();if(o.type==='bush'){x.fillStyle='#368e54';x.fillRect(px-5,o.y-34,10,40)}}});
+let px=195+(lane-1)*72,py=492-jump*2.7;x.save();x.translate(px,py);if(slide)x.scale(1,.55);x.fillStyle='#fff0ae';x.beginPath();x.arc(0,0,18,0,7);x.fill();x.fillStyle='#fff';x.fillRect(-13,12,9,29);x.fillRect(5,12,9,29);x.fillStyle='#543a30';x.beginPath();x.arc(0,-22,16,0,7);x.fill();x.fillStyle='#f2c6a8';x.beginPath();x.arc(0,-23,12,0,7);x.fill();x.fillStyle='#51382d';x.beginPath();x.arc(0,-30,13,Math.PI,0);x.fill();x.fillStyle='#ed9dbb';x.fillRect(-17,-9,34,25);x.restore();
+x.fillStyle='white';x.font='bold 16px system-ui';x.fillText('🌼 ALAA 🌼',145,30)}
+function spawn(){items.push({lane:Math.floor(Math.random()*3),type:Math.random()<.65?'flower':Math.random()<.5?'log':'bush',y:-25})}
+function loop(){if(!active||paused)return;frame++;if(frame%43===0)spawn();speed=4+Math.min(3,score/350);items.forEach(o=>o.y+=speed);items=items.filter(o=>{if(o.lane===lane&&Math.abs(o.y-492)<25){if(o.type==='flower'){flowers++;score+=20;$('flowers').textContent=flowers+' 🌸';tone(880,.16,.045);return false}if(!(jump>7&&o.type==='log')&&!(slide>6&&o.type==='bush')){finish();return false}}return o.y<630});if(jump)jump--;if(slide)slide--;score++;$('score').textContent=score;$('level').textContent=1+Math.floor(score/450);draw();raf=requestAnimationFrame(loop)}
+function start(){active=true;paused=false;lane=1;score=0;flowers=0;frame=0;jump=0;slide=0;items=[];$('score').textContent=0;$('flowers').textContent='0 🌸';$('level').textContent=1;$('intro').classList.add('hidden');$('end').classList.add('hidden');$('pause').textContent='Ⅱ إيقاف مؤقت';if(music)musicOn();loop()}
+function finish(){active=false;cancelAnimationFrame(raf);clearInterval(melody);best=Math.max(best,score);localStorage.setItem('alaaBest',best);$('best').textContent=best;$('result').textContent=`نتيجتك ${score} نقطة • جمعتِ ${flowers} زهرة`;$('end').classList.remove('hidden')}
+$('start').onclick=start;$('again').onclick=start;
+$('pause').onclick=()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'▶ متابعة':'Ⅱ إيقاف مؤقت';if(paused)cancelAnimationFrame(raf);else loop()};
+$('music').onclick=()=>{music=!music;$('music').textContent='🎵 الموسيقى: '+(music?'تشغيل':'إيقاف');if(music&&active&&!paused)musicOn();else clearInterval(melody)};
+draw();
+})();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
